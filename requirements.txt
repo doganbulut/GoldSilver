@@ -1,0 +1,5 @@
+flask
+requests
+pygame
+gTTS
+pyTelegramBotAPI

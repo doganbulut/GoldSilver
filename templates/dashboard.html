@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldSilver Monitor (Pi)</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="glass-card header">
+            <div>
+                <h1>GoldSilver <span style="font-weight:300; color:#cbd5e1;">Monitor</span></h1>
+                <div style="font-size:0.8rem; color: #94a3b8; margin-top:5px;">Raspberry Pi Control Center</div>
+            </div>
+            <nav class="nav-links">
+                <a href="/" class="active"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a href="/settings"><i class="fas fa-cog"></i> Ayarlar</a>
+            </nav>
+        </header>
+
+        <!-- Main Controls -->
+        <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <span id="status-badge" class="status-badge status-stopped">DURDURULDU</span>
+                <span id="last-update" style="font-size:0.8rem; color:gray;">Son Güncelleme: -</span>
+            </div>
+            <button id="toggle-btn" class="btn btn-primary" onclick="toggleMonitoring()">Takibi Başlat</button>
+        </div>
+
+        <!-- Alert Box -->
+        <div id="alert-box" class="glass-card alert-box">
+            <h3 style="margin:0 0 5px 0;" id="alert-title">UYARI</h3>
+            <p style="margin:0;" id="alert-msg">Mesaj</p>
+        </div>
+
+        <!-- Metals Grid -->
+        <div class="metal-grid">
+            <!-- Gold -->
+            <div id="card-gold" class="glass-card metal-card gold" onclick="showChart('gold')">
+                <i class="fas fa-coins metal-icon" style="color:#fbbf24"></i>
+                <div class="metal-name">Altın (Gold)</div>
+                <div class="metal-price" id="price-gold">---</div>
+                <div class="metal-limits" id="limits-gold">
+                    <span class="limit-item"><i class="fas fa-arrow-down"></i> <span id="low-gold">-</span></span>
+                    <span class="limit-item"><i class="fas fa-arrow-up"></i> <span id="high-gold">-</span></span>
+                    <span class="limit-item"><i class="fas fa-percent"></i> <span id="pct-gold">-</span></span>
+                </div>
+                <div class="stop-loss-container" id="rules-gold"></div>
+                <button class="mute-btn" id="mute-gold" onclick="event.stopPropagation(); toggleMute('gold')">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+
+            <!-- Silver -->
+            <div id="card-silver" class="glass-card metal-card silver" onclick="showChart('silver')">
+                <i class="fas fa-ring metal-icon" style="color:#e2e8f0"></i>
+                <div class="metal-name">Gümüş (Silver)</div>
+                <div class="metal-price" id="price-silver">---</div>
+                <div class="metal-limits" id="limits-silver">
+                    <span class="limit-item"><i class="fas fa-arrow-down"></i> <span id="low-silver">-</span></span>
+                    <span class="limit-item"><i class="fas fa-arrow-up"></i> <span id="high-silver">-</span></span>
+                    <span class="limit-item"><i class="fas fa-percent"></i> <span id="pct-silver">-</span></span>
+                </div>
+                <div class="stop-loss-container" id="rules-silver"></div>
+                <button class="mute-btn" id="mute-silver" onclick="event.stopPropagation(); toggleMute('silver')">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+
+            <!-- Platinum -->
+            <div id="card-platinum" class="glass-card metal-card platinum" onclick="showChart('platinum')">
+                <i class="fas fa-gem metal-icon" style="color:#a5f3fc"></i>
+                <div class="metal-name">Platin (Platinum)</div>
+                <div class="metal-price" id="price-platinum">---</div>
+                <div class="metal-limits" id="limits-platinum">
+                    <span class="limit-item"><i class="fas fa-arrow-down"></i> <span id="low-platinum">-</span></span>
+                    <span class="limit-item"><i class="fas fa-arrow-up"></i> <span id="high-platinum">-</span></span>
+                    <span class="limit-item"><i class="fas fa-percent"></i> <span id="pct-platinum">-</span></span>
+                </div>
+                <div class="stop-loss-container" id="rules-platinum"></div>
+                <button class="mute-btn" id="mute-platinum" onclick="event.stopPropagation(); toggleMute('platinum')">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+
+            <!-- Palladium -->
+            <div id="card-palladium" class="glass-card metal-card palladium" onclick="showChart('palladium')">
+                <i class="fas fa-industry metal-icon" style="color:#f472b6"></i>
+                <div class="metal-name">Paladyum</div>
+                <div class="metal-price" id="price-palladium">---</div>
+                <div class="metal-limits" id="limits-palladium">
+                    <span class="limit-item"><i class="fas fa-arrow-down"></i> <span id="low-palladium">-</span></span>
+                    <span class="limit-item"><i class="fas fa-arrow-up"></i> <span id="high-palladium">-</span></span>
+                    <span class="limit-item"><i class="fas fa-percent"></i> <span id="pct-palladium">-</span></span>
+                </div>
+                <div class="stop-loss-container" id="rules-palladium"></div>
+                <button class="mute-btn" id="mute-palladium" onclick="event.stopPropagation(); toggleMute('palladium')">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Modal -->
+    <div id="chart-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="chart-title" style="margin-top:0;">Grafik</h2>
+            <div style="position: relative; height:400px; width:100%">
+                <canvas id="priceChart"></canvas>
+            </div>
+            <div id="chart-loading" style="text-align:center; margin-top:20px;">Yükleniyor...</div>
+        </div>
+    </div>
+
+    <script>
+        let isMonitoring = false;
+
+        async function fetchData() {
+            try {
+                const res = await fetch('/api/data');
+                const data = await res.json();
+                updateUI(data);
+            } catch (e) {
+                console.error("Connection error", e);
+            }
+        }
+
+        function updateUI(data) {
+            // Update Status
+            isMonitoring = data.monitoring;
+            const badge = document.getElementById('status-badge');
+            const btn = document.getElementById('toggle-btn');
+
+            if (isMonitoring) {
+                badge.textContent = "ÇALIŞIYOR";
+                badge.className = "status-badge status-active";
+                btn.textContent = "Takibi Durdur";
+                btn.style.background = "#ef4444"; // Red
+            } else {
+                badge.textContent = "DURDURULDU";
+                badge.className = "status-badge status-stopped";
+                btn.textContent = "Takibi Başlat";
+                btn.style.background = ""; // Default gradient
+            }
+
+            document.getElementById('last-update').textContent = "Son Kontrol: " + new Date().toLocaleTimeString();
+
+            // Update Prices and Alerts
+            const metals = ["gold", "silver", "platinum", "palladium"];
+            const alerts = data.alerts || {};
+            const muted = data.muted || [];
+
+            metals.forEach(metal => {
+                const price = data.prices[metal];
+                const elPrice = document.getElementById(`price-${metal}`);
+                const elCard = document.getElementById(`card-${metal}`);
+                const elMute = document.getElementById(`mute-${metal}`);
+
+                // Price
+                elPrice.textContent = price ? `$${price.toFixed(2)}` : "---";
+
+                // Mute Status
+                if (muted.includes(metal)) {
+                    elMute.classList.add("muted");
+                    elMute.innerHTML = '<i class="fas fa-bell-slash"></i>';
+                } else {
+                    elMute.classList.remove("muted");
+                    elMute.innerHTML = '<i class="fas fa-bell"></i>';
+                }
+
+                // Alert Animation
+                const alert = alerts[metal];
+                elCard.classList.remove("alert-red", "alert-green"); // Reset
+
+                // Only show alert visual if not muted (or maybe show visual but muted icon?)
+                // Assuming logic: if muted, backend won't send trigger, but let's check timestamp
+                if (alert && (Date.now() / 1000 - alert.timestamp) < 10) { // Alert active for 10 sec visual
+                    if (alert.color === 'red') elCard.classList.add("alert-red");
+                    if (alert.color === 'green') elCard.classList.add("alert-green");
+                }
+            });
+
+            // Update Limits if available
+            const settings = data.settings || {};
+            metals.forEach(metal => {
+                const set = settings[metal] || {};
+                document.getElementById(`low-${metal}`).textContent = set.low ? set.low : "-";
+                document.getElementById(`high-${metal}`).textContent = set.high ? set.high : "-";
+                document.getElementById(`pct-${metal}`).textContent = set.pct ? set.pct : "-";
+            });
+
+            // Update Stop Loss Rules
+            const rules = data.stop_loss_rules || [];
+            metals.forEach(metal => {
+                const container = document.getElementById(`rules-${metal}`);
+                container.innerHTML = '';
+                const metalRules = rules.filter(r => r[1] === metal);
+                metalRules.forEach(r => {
+                    // r: [id, metal, duration, percent]
+                    const div = document.createElement('div');
+                    div.className = 'rule-tag';
+                    div.innerHTML = `<i class="fas fa-stopwatch"></i> ${r[2]}dk: %${r[3]}`;
+                    container.appendChild(div);
+                });
+            });
+        }
+
+        async function toggleMonitoring() {
+            const action = isMonitoring ? "stop" : "start";
+            await fetch('/api/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: action })
+            });
+            fetchData();
+        }
+
+        async function toggleMute(metal) {
+            await fetch('/api/mute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ metal: metal })
+            });
+            fetchData();
+        }
+
+        // Poll every 3 seconds
+        setInterval(fetchData, 3000);
+        fetchData(); // Initial call
+
+        // Chart Logic
+        let chartInstance = null;
+
+        function closeModal() {
+            document.getElementById('chart-modal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const modal = document.getElementById('chart-modal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        async function showChart(metal) {
+            const modal = document.getElementById('chart-modal');
+            const title = document.getElementById('chart-title');
+            const loading = document.getElementById('chart-loading');
+            const cnv = document.getElementById('priceChart');
+
+            modal.style.display = 'block';
+            title.textContent = metal.toUpperCase() + " (Son 24 Saat)";
+            loading.style.display = 'block';
+
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+            cnv.style.visibility = 'hidden';
+
+            try {
+                const res = await fetch(`/api/history/${metal}`);
+                const data = await res.json();
+
+                loading.style.display = 'none';
+                cnv.style.visibility = 'visible';
+
+                // Data format: [{t: ms, y: price}, ...]
+                const timestamps = data.map(d => new Date(d.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                const prices = data.map(d => d.y);
+
+                const ctx = cnv.getContext('2d');
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: timestamps,
+                        datasets: [{
+                            label: 'Fiyat ($)',
+                            data: prices,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.1,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#94a3b8', maxTicksLimit: 8 },
+                                grid: { color: 'rgba(255,255,255,0.05)' }
+                            },
+                            y: {
+                                ticks: { color: '#94a3b8' },
+                                grid: { color: 'rgba(255,255,255,0.05)' }
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error(e);
+                loading.textContent = "Hata oluştu.";
+            }
+        }
+    </script>
+</body>
+
+</html>

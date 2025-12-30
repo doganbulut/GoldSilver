@@ -1,0 +1,14 @@
+[Unit]
+Description=GoldSilver Monitor Web App
+After=network.target
+
+[Service]
+User=db
+WorkingDirectory=/home/db/goldsilver
+ExecStart=/home/db/goldsilver/venv/bin/python web_app.py
+Restart=always
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

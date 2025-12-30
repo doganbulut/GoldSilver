@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ayarlar - GoldSilver Monitor</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="glass-card header">
+            <div>
+                <h1>Ayarlar</h1>
+            </div>
+            <nav class="nav-links">
+                <a href="/"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a href="/settings" class="active"><i class="fas fa-cog"></i> Ayarlar</a>
+            </nav>
+        </header>
+
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+
+            <!-- Global Toggles -->
+            <div class="glass-card">
+                <h3><i class="fas fa-sliders-h"></i> Genel Ayarlar</h3>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <label style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" id="tts_enabled"> Sesli Bildirim (TTS)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" id="sound_enabled"> Ses Efektleri (WAV)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" id="telegram_enabled"> Telegram Bildirimleri
+                    </label>
+                    <div style="margin-top:10px;">
+                        <label class="form-label">Veri Kaynağı</label>
+                        <select id="data_source" class="form-input">
+                            <option value="yahoo">Yahoo Finance (Tüm Metaller)</option>
+                            <option value="binance">Binance (Sadece Altın/Gümüş - PAXG/XAG)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telegram Config -->
+            <div class="glass-card">
+                <h3><i class="fab fa-telegram"></i> Telegram Konfigürasyonu</h3>
+                <div class="form-group">
+                    <label class="form-label">Bot Token</label>
+                    <input type="text" class="form-input" id="telegram_token">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Chat ID</label>
+                    <input type="text" class="form-input" id="telegram_chat_id">
+                </div>
+            </div>
+
+            <!-- Metal Limits -->
+            <div class="glass-card">
+                <h3><i class="fas fa-ruler-combined"></i> Fiyat Limitleri</h3>
+                <div class="metal-grid">
+                    <!-- Gold -->
+                    <div>
+                        <h4 style="color:#fbbf24">Altın</h4>
+                        <div class="form-group"><label class="form-label">Alt Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="gold_low"></div>
+                        <div class="form-group"><label class="form-label">Üst Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="gold_high"></div>
+                        <div class="form-group"><label class="form-label">Değişim (%)</label><input type="number"
+                                step="0.1" class="form-input" id="gold_pct"></div>
+                    </div>
+                    <!-- Silver -->
+                    <div>
+                        <h4 style="color:#e2e8f0">Gümüş</h4>
+                        <div class="form-group"><label class="form-label">Alt Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="silver_low"></div>
+                        <div class="form-group"><label class="form-label">Üst Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="silver_high"></div>
+                        <div class="form-group"><label class="form-label">Değişim (%)</label><input type="number"
+                                step="0.1" class="form-input" id="silver_pct"></div>
+                    </div>
+                    <!-- Platinum -->
+                    <div>
+                        <h4 style="color:#a5f3fc">Platin</h4>
+                        <div class="form-group"><label class="form-label">Alt Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="platinum_low"></div>
+                        <div class="form-group"><label class="form-label">Üst Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="platinum_high"></div>
+                        <div class="form-group"><label class="form-label">Değişim (%)</label><input type="number"
+                                step="0.1" class="form-input" id="platinum_pct"></div>
+                    </div>
+                    <!-- Palladium -->
+                    <div>
+                        <h4 style="color:#f472b6">Paladyum</h4>
+                        <div class="form-group"><label class="form-label">Alt Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="palladium_low"></div>
+                        <div class="form-group"><label class="form-label">Üst Limit ($)</label><input type="number"
+                                step="0.01" class="form-input" id="palladium_high"></div>
+                        <div class="form-group"><label class="form-label">Değişim (%)</label><input type="number"
+                                step="0.1" class="form-input" id="palladium_pct"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stop Loss Rules -->
+            <div class="glass-card">
+                <h3><i class="fas fa-history"></i> Ani Düşüş (Stop Loss) Kuralları</h3>
+                <p style="font-size:0.85rem; color:gray;">Belirli bir süre içinde belirli bir oranda düşüş olursa alarm
+                    verir.</p>
+
+                <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="hidden" id="sl_id"> <!-- Hidden ID for updates -->
+                    <select id="sl_metal" class="form-input" style="width:120px;">
+                        <option value="gold">Altın</option>
+                        <option value="silver">Gümüş</option>
+                        <option value="platinum">Platin</option>
+                        <option value="palladium">Paladyum</option>
+                    </select>
+                    <input type="number" id="sl_duration" class="form-input" placeholder="Dakika (örn. 5)"
+                        style="width:120px;">
+                    <input type="number" id="sl_percent" class="form-input" placeholder="Düşüş % (örn. 1.5)" step="0.1"
+                        style="width:120px;">
+                    <button type="button" id="sl_btn" class="btn btn-secondary" onclick="saveStopLossRule()"><i
+                            class="fas fa-plus"></i> Ekle</button>
+                    <button type="button" id="sl_cancel" class="btn btn-danger" onclick="cancelEdit()"
+                        style="display:none;"><i class="fas fa-times"></i> İptal</button>
+                </div>
+
+                <div id="rules-list" style="display:flex; flex-direction:column; gap:10px;">
+                    <!-- Rules loaded via JS -->
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; font-size:1.1rem;">Ayarları Kaydet</button>
+        </form>
+    </div>
+
+    <script>
+        // Load Settings
+        window.onload = async function () {
+            try {
+                const res = await fetch('/api/settings');
+                const data = await res.json();
+
+                // Config
+                document.getElementById('telegram_token').value = data.config.telegram_token;
+                document.getElementById('telegram_chat_id').value = data.config.telegram_chat_id;
+                document.getElementById('tts_enabled').checked = data.config.tts_enabled;
+                document.getElementById('sound_enabled').checked = data.config.sound_enabled;
+                document.getElementById('telegram_enabled').checked = data.config.telegram_enabled;
+                document.getElementById('data_source').value = data.config.data_source || "yahoo";
+
+                // Limits
+                const metals = ["gold", "silver", "platinum", "palladium"];
+                metals.forEach(m => {
+                    const s = data.limits[m] || {};
+                    document.getElementById(`${m}_low`).value = s.low || "";
+                    document.getElementById(`${m}_high`).value = s.high || "";
+                    document.getElementById(`${m}_pct`).value = s.pct || "";
+                });
+
+                // Load Stop Loss Rules
+                loadStopLossRules();
+
+            } catch (e) { console.error(e); }
+        };
+
+        async function loadStopLossRules() {
+            const list = document.getElementById('rules-list');
+            try {
+                const res = await fetch('/api/stoploss');
+                const rules = await res.json();
+
+                list.innerHTML = "";
+                rules.forEach(rule => {
+                    const item = document.createElement('div');
+                    item.className = 'glass-card'; // Mini card
+                    item.style.marginBottom = "0";
+                    item.style.padding = "10px";
+                    item.style.display = "flex";
+                    item.style.justifyContent = "space-between";
+                    item.style.alignItems = "center";
+
+                    // Use stringify to pass object to edit function
+                    const ruleStr = JSON.stringify(rule).replace(/"/g, '&quot;');
+
+                    item.innerHTML = `
+                        <div>
+                            <span style="font-weight:bold; color:var(--accent-${rule.metal.substring(0, 4)})">${rule.metal.toUpperCase()}</span>
+                            <span style="margin:0 10px;">•</span>
+                            <span>Son <b>${rule.duration}dk</b> içinde</span>
+                            <span style="font-weight:bold; color:#ef4444;">%${rule.percent}</span> düşüş
+                        </div>
+                        <div>
+                             <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.8rem; margin-right:5px;" onclick="editRule(${ruleStr})"><i class="fas fa-edit"></i></button>
+                             <button type="button" class="mute-btn muted" onclick="deleteRule(${rule.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function editRule(rule) {
+            document.getElementById('sl_id').value = rule.id;
+            document.getElementById('sl_metal').value = rule.metal;
+            document.getElementById('sl_duration').value = rule.duration;
+            document.getElementById('sl_percent').value = rule.percent;
+
+            // UI Change
+            const btn = document.getElementById('sl_btn');
+            btn.innerHTML = '<i class="fas fa-save"></i> Güncelle';
+            btn.className = 'btn btn-primary'; // Make it look like save
+            document.getElementById('sl_cancel').style.display = 'inline-block';
+        }
+
+        function cancelEdit() {
+            document.getElementById('sl_id').value = "";
+            document.getElementById('sl_metal').value = "gold";
+            document.getElementById('sl_duration').value = "";
+            document.getElementById('sl_percent').value = "";
+
+            const btn = document.getElementById('sl_btn');
+            btn.innerHTML = '<i class="fas fa-plus"></i> Ekle';
+            btn.className = 'btn btn-secondary';
+            document.getElementById('sl_cancel').style.display = 'none';
+        }
+
+        async function saveStopLossRule() {
+            const id = document.getElementById('sl_id').value;
+            const metal = document.getElementById('sl_metal').value;
+            const duration = document.getElementById('sl_duration').value;
+            const percent = document.getElementById('sl_percent').value;
+
+            if (!duration || !percent) return alert("Süre ve Yüzde giriniz.");
+
+            if (id) {
+                // UPDATE
+                await fetch('/api/stoploss', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, metal, duration, percent })
+                });
+            } else {
+                // CREATE
+                await fetch('/api/stoploss', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ metal, duration, percent })
+                });
+            }
+
+            cancelEdit(); // Reset form
+            loadStopLossRules();
+        }
+
+        async function deleteRule(id) {
+            if (!confirm("Bu kuralı silmek istediğinize emin misiniz?")) return;
+            await fetch('/api/stoploss', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            loadStopLossRules();
+        }
+
+        async function saveSettings(e) {
+            e.preventDefault();
+
+            const payload = {
+                config: {
+                    telegram_token: document.getElementById('telegram_token').value,
+                    telegram_chat_id: document.getElementById('telegram_chat_id').value,
+                    tts_enabled: document.getElementById('tts_enabled').checked,
+                    sound_enabled: document.getElementById('sound_enabled').checked,
+                    sound_enabled: document.getElementById('sound_enabled').checked,
+                    telegram_enabled: document.getElementById('telegram_enabled').checked,
+                    data_source: document.getElementById('data_source').value
+                },
+                limits: {}
+            };
+
+            const metals = ["gold", "silver", "platinum", "palladium"];
+            metals.forEach(m => {
+                payload.limits[m] = {
+                    low: document.getElementById(`${m}_low`).value,
+                    high: document.getElementById(`${m}_high`).value,
+                    pct: document.getElementById(`${m}_pct`).value
+                };
+            });
+
+            await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            alert("Ayarlar kaydedildi!");
+        }
+    </script>
+</body>
+
+</html>
